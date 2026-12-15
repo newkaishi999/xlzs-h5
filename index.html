@@ -510,6 +510,7 @@ document.querySelectorAll('#approve .apr-btns button').forEach(b=>{
 /* ---------- stream ---------- */
 function handleEvent(raw){
   let ev; try { ev = JSON.parse(raw); } catch(e){ return; }
+  const wasNear = nearBottom();
   switch(ev.type){
     case 'user.message': break;
     case 'assistant.created': {
@@ -569,13 +570,18 @@ function handleEvent(raw){
       break;
     }
   }
-  if (nearBottom()) scrollBottom(true);
+  if (wasNear) scrollBottom(true);
 }
 
 const pending = new Map();
 function scheduleRender(line){
   if (pending.has(line.id)) return;
-  pending.set(line.id, requestAnimationFrame(()=>{ pending.delete(line.id); renderLine(line); if (nearBottom()) scrollBottom(true); }));
+  pending.set(line.id, requestAnimationFrame(()=>{
+    pending.delete(line.id);
+    const nb = nearBottom();
+    renderLine(line);
+    if (nb) scrollBottom(true);
+  }));
 }
 
 function send(){
