@@ -4,8 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ededed">
-<link rel="icon" href="data:,">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
 <title>线缆知识助手</title>
+<meta name="description" content="天津津达线缆 · 标准 / 型号 / 认证 知识库问答（回答附标准号、条款号与原文依据）">
+<meta property="og:type" content="website">
+<meta property="og:title" content="线缆知识助手">
+<meta property="og:description" content="天津津达线缆 · 标准 / 型号 / 认证 知识库问答">
+<meta property="og:image" content="https://newkaishi999.github.io/xlzs-h5/icon.png">
+<meta property="og:url" content="https://newkaishi999.github.io/xlzs-h5/">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
@@ -63,6 +70,7 @@ body{background:#ededed;color:#111;font:16px/1.55 -apple-system,BlinkMacSystemFo
 .todobox .st.in_progress{background:#e8f2ff;color:#1c5dbb}
 /* ── welcome ── */
 #welcome{display:flex;flex-direction:column;align-items:center;gap:14px;padding:28px 8px;color:#57606a}
+#welcome .wlogo{width:64px;height:64px;border-radius:14px;display:block;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 #welcome .wtitle{font-size:19px;font-weight:600;color:#111}
 #welcome .wsub{font-size:13px;color:#8a8f99;text-align:center;line-height:1.7}
 .chips{display:flex;flex-direction:column;gap:8px;width:100%;max-width:420px}
@@ -303,6 +311,7 @@ function nearBottom(){ return logEl.scrollHeight - logEl.scrollTop - logEl.clien
 function welcome(){
   logEl.innerHTML = `
   <div id="welcome">
+    <img class="wlogo" src="icon.png" alt="线缆知识助手">
     <div class="wtitle">线缆知识助手</div>
     <div class="wsub">天津津达线缆 · 标准 / 型号 / 认证 知识库问答<br>回答附标准号、条款号与原文依据</div>
     <div class="chips">
