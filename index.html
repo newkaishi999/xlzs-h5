@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ededed">
-<link rel="icon" href="icon.png">
+<link rel="icon" href="data:,">
 <link rel="apple-touch-icon" href="icon.png">
 <title>线缆知识助手</title>
 <meta name="description" content="天津津达线缆 · 标准 / 型号 / 认证 知识库问答（回答附标准号、条款号与原文依据）">
@@ -277,7 +277,7 @@ function mdToHtml(src){
 }
 
 /* ---------- state ---------- */
-const S = { sid:null, lines:[], els:new Map(), running:false, xhr:null, title:'', started:0,
+const S = { sid:null, lines:[], els:new Map(), running:false, xhr:null, title:'', started:0, tick:null,
   toolEl:null, toolCount:0, hasSession:false, attachments:[], todos:null, approval:null,
   meta:{ model:'', models:[], reasoningEffort:null, sessionMode:'agent', yolo:true } };
 
@@ -353,7 +353,7 @@ function renderLine(line){
         html += '<details class="think"><summary>思考过程</summary><div class="tbd">' + esc(line.reasoning) + '</div></details>';
       }
       html += line.content ? mdToHtml(line.content) : '';
-      if (!line.done) html += '<div class="status">' + (line.reasoning ? '思考中…' : '…') + '</div>';
+      if (!line.done) html += '<div class="status">' + (line.reasoning ? '思考中…' : '…') + (S.started ? ' ' + Math.round((Date.now()-S.started)/1000) + 's' : '') + '</div>';
       b.innerHTML = html;
       if (line.done && line.content){
         const cp = document.createElement('button');
@@ -598,6 +598,12 @@ function scheduleRender(line){
 function send(){
   const text = inpEl.value.trim();
   if ((!text && !S.attachments.length) || S.running) return;
+  S.started = Date.now();
+  if (!S.tick) S.tick = setInterval(()=>{
+    if (!S.running){ clearInterval(S.tick); S.tick = null; return; }
+    const a = S.lines.find(x=>x.role==='assistant' && !x.done);
+    if (a) renderLine(a);
+  }, 1000);
   inpEl.value=''; inpEl.style.height='auto';
   if (!S.sid){ S.sid = uuid(); S.started = Date.now(); }
   if (!S.title) { S.title = (text || (S.attachments[0]&&S.attachments[0].originalName) || '对话').slice(0,30); rememberSession(S.sid, S.title); }
