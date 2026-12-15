@@ -214,6 +214,8 @@ body{background:#ededed;color:#111;font:16px/1.55 -apple-system,BlinkMacSystemFo
 const API_BASE = (new URLSearchParams(location.search).get('api') || 'https://h5.751512.xyz').replace(/\/+$/, '');
 /* 是否在「历史」里显示服务器全部会话（原站“恢复对话”）。给客户用可改 false 隐藏 */
 const SHOW_SERVER_TAB = true;
+/* 新对话默认推理强度：low(低) / minimal(最低) / medium(中) / high(高) / null(关闭) */
+const DEFAULT_EFFORT = 'low';
 /* ================================================================ */
 
 const $ = s => document.querySelector(s);
@@ -413,7 +415,7 @@ function renderOpts(){
   ['o-model','o-effort','o-mode','o-yolo'].forEach(id=>{ $('#'+id).disabled = dis; });
   document.querySelector('.opt-note').textContent = dis && !S.running
     ? '发出第一条消息、对话建立后才能修改这些设置（与原站一致）。'
-    : '与当前对话同步；回答进行中不能修改。';
+    : '与当前对话同步；回答进行中不能修改。新对话默认：推理强度「低」。';
 }
 
 function applySession(ses){
@@ -617,25 +619,56 @@ function send(){
 
   S.running = true; updateSendBtn(); renderOpts();
 
-  const xhr = new XMLHttpRequest();
-  S.xhr = xhr;
-  let seen = 0, buf = '';
-  xhr.open('POST', API_BASE + '/api/chat/stream', true);
-  xhr.setRequestHeader('Content-Type','application/json');
-  xhr.onprogress = () => {
-    const t = xhr.responseText;
-    buf += t.slice(seen); seen = t.length;
-    const parts = buf.split('\n'); buf = parts.pop();
-    for (const p of parts) if (p.trim()) handleEvent(p);
+  const fire = () => {
+    const xhr = new XMLHttpRequest();
+    S.xhr = xhr;
+    let seen = 0, buf = '';
+    xhr.open('POST', API_BASE + '/api/chat/stream', true);
+    xhr.setRequestHeader('Content-Type','application/json');
+    xhr.onprogress = () => {
+      const t = xhr.responseText;
+      buf += t.slice(seen); seen = t.length;
+      const parts = buf.split('\n'); buf = parts.pop();
+      for (const p of parts) if (p.trim()) handleEvent(p);
+    };
+    xhr.onload = () => {
+      if (buf.trim()) handleEvent(buf);
+      const ok = xhr.status >= 200 && xhr.status < 300;
+      if (!ok) showErr('请求失败（'+xhr.status+'）：'+ (xhr.responseText||'').slice(0,200));
+      S.running = false; S.xhr = null; updateSendBtn(); renderOpts();
+    };
+    xhr.onerror = () => { showErr('网络错误，请检查连接后重试'); S.running = false; S.xhr = null; updateSendBtn(); renderOpts(); };
+    xhr.send(JSON.stringify({sessionId:S.sid, text:text, attachments:att, yolo: S.meta.yolo !== false}));
   };
-  xhr.onload = () => {
-    if (buf.trim()) handleEvent(buf);
-    const ok = xhr.status >= 200 && xhr.status < 300;
-    if (!ok) showErr('请求失败（'+xhr.status+'）：'+ (xhr.responseText||'').slice(0,200));
-    S.running = false; S.xhr = null; updateSendBtn(); renderOpts();
-  };
-  xhr.onerror = () => { showErr('网络错误，请检查连接后重试'); S.running = false; S.xhr = null; updateSendBtn(); renderOpts(); };
-  xhr.send(JSON.stringify({sessionId:S.sid, text:text, attachments:att, yolo: S.meta.yolo !== false}));
+
+  // 新对话：先用空消息建会话 → 把推理强度设成默认(低) → 再发真正的问题
+  if (S.hasSession) fire(); else ensureSession().then(fire);
+}
+
+/* 建会话（空 text 的 stream 请求会创建空会话）并设置默认推理强度 */
+let ensuring = null;
+function setEffortQuiet(val){
+  return fetch(API_BASE + '/api/chat/' + encodeURIComponent(S.sid) + '/reasoning-effort',
+    {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({effort: val})})
+    .then(r=>r.json()).then(j=>{ if (j.session) applySession(j.session); }).catch(()=>{});
+}
+function ensureSession(){
+  if (S.hasSession) return Promise.resolve();
+  if (ensuring) return ensuring;
+  const sid = S.sid;
+  ensuring = (async () => {
+    try{
+      const r = await fetch(API_BASE + '/api/chat/stream', {method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({sessionId: sid, text:'', attachments:[], yolo: S.meta.yolo !== false})});
+      if (S.sid !== sid) return;
+      if (!r.ok) return;
+      S.hasSession = true;
+      if (DEFAULT_EFFORT) await setEffortQuiet(DEFAULT_EFFORT);
+      renderOpts();
+    }catch(e){}
+    finally{ ensuring = null; }
+  })();
+  return ensuring;
 }
 
 function showErr(msg){
