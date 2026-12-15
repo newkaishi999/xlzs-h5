@@ -1,52 +1,57 @@
-# 线缆知识助手 · 手机版 H5（v2 · 与原站功能对齐）
+# 线缆知识助手 · 手机版 H5
 
-单文件 `index.html`（无外部依赖，可放 GitHub Pages / 任意静态托管）。
+**线上地址：https://newkaishi999.github.io/xlzs-h5/**（微信里直接发链接/二维码即可）
 
-## 功能对照（原站 Zero ↔ 本 H5）
-
-| 原站功能 | 本 H5 | 说明 |
-|---|---|---|
-| 提问 → 流式回答 | ✅ | `/api/chat/stream` NDJSON 流式，XHR 边收边显示 |
-| Markdown（表格/列表/代码/引用） | ✅ | 自带渲染，不依赖外链 CDN |
-| 新建对话 | ✅ | 顶部「新对话」 |
-| 恢复对话（服务器会话列表） | ✅ | 历史 →「全部会话」tab（`SHOW_SERVER_TAB` 可关） |
-| 本机历史（仅本机） | ✅ | 历史 →「本机历史」tab（localStorage） |
-| 模型选择 | ✅ | ⚙ 设置 → 模型 |
-| 推理强度（关闭/最低/低/中/高） | ✅ | ⚙ 设置 → 推理强度 |
-| 模式（智能体/规划/问答） | ✅ | ⚙ 设置 → 模式 |
-| Yolo（免审批）开关 | ✅ | ⚙ 设置 → Yolo |
-| 附件上传 | ✅ | 输入栏 📎 → `POST /api/attachments` |
-| 待办事项 | ✅ | 有任务时在对话末尾显示卡片 |
-| 工具授权审批 | ✅ | 弹窗：允许一次 / 始终允许 / 拒绝 |
-| 思考过程（折叠） | ✅ | 回答气泡内「思考过程」可展开 |
-| 复制回复 | ✅ | 气泡底部「复制」 |
-| 停止生成 | ✅ | 「停止」→ `/api/chat/{id}/cancel` |
-| 主题切换 | ❌ | H5 固定浅色（跟微信一致），不需要 |
-| 管理台（MCP / Skills / Config / 频道） | ❌ | 服务器管理界面，给客户用的页面不带 |
-
-设置项行为与原站一致：**发出第一条消息、对话建立后才可改**；回答进行中不可改。
-新对话的默认值：模式=智能体、Yolo=开启、推理强度=关闭（与原站新对话一致）。
-
-## 部署
-
-1. 把 `index.html` 放到 GitHub 仓库并开 Pages（Settings → Pages）。
-2. 文件顶部改一处：
-
-```js
-const API_BASE = 'https://<你的 https 代理>';   // 留空 = 同源（仅本地测试用）
-```
-
-   ⚠️ `wiki.sd-chat.com` 只有 http、没有 CORS 头，https 页面直接 fetch 会被浏览器拦，
-   所以必须走 https 代理（云托管 / 云函数 / Cloudflare Worker 等）。
-   也支持 URL 参数临时指定：`index.html?api=https://...`
-
-   给客户用时可设 `const SHOW_SERVER_TAB = false;` 隐藏「全部会话」，
-   避免客户看到其他人的历史会话。
-
-## 本地验证（开发用）
+## 架构
 
 ```
-python dev_server.py     # http://127.0.0.1:8787/ 同源 + /api 反向代理，仅测试用
-node test_h5.mjs         # 基础流程：发送 → 流式 → 表格 → 历史
-node test_v2.mjs         # v2 功能：设置/推理强度/附件/全部会话/刷新恢复
+微信浏览器 ── https ──▶ GitHub Pages  (index.html，静态页面)
+                        │ fetch / XHR
+                        ▼
+                Cloudflare Worker  xlzs-proxy   (route: h5.751512.xyz/*)
+                        │ 反代 + CORS 白名单
+                        ▼
+                http://wiki.sd-chat.com  (Zero · 线缆知识助手)
 ```
+
+| 件 | 位置 |
+|---|---|
+| H5 页面 | https://github.com/newkaishi999/xlzs-h5 （本仓库，index.html 单文件） |
+| GitHub Pages | https://newkaishi999.github.io/xlzs-h5/ |
+| 代理 Worker | Cloudflare account → script `xlzs-proxy`，route `h5.751512.xyz/*` |
+| 代理地址 | https://h5.751512.xyz （仅放行 Origin = https://newkaishi999.github.io） |
+| 原站 | http://wiki.sd-chat.com （未改动） |
+
+## 功能（与原站 Zero 对齐）
+
+| 原站 | H5 |
+|---|---|
+| 提问 → 流式回答 | ✅ NDJSON 流式，XHR 边收边显示 |
+| Markdown 表格 | ✅ 自带渲染 |
+| 新建对话 | ✅ 顶部「新对话」 |
+| 恢复对话（服务器会话） | ✅ 历史 →「全部会话」 |
+| 本机历史 | ✅ 历史 →「本机历史」（localStorage） |
+| 模型 / 推理强度 / 模式 / Yolo | ✅ ⚙ 设置 |
+| 附件上传 | ✅ 📎 |
+| 待办事项 | ✅ 有任务时显示卡片 |
+| 工具授权审批 | ✅ 允许一次 / 始终允许 / 拒绝 |
+| 思考过程（折叠） | ✅ |
+| 复制回复 | ✅ |
+| 停止生成 | ✅ |
+
+未搬：管理台（MCP/Skills/Config/频道）与主题切换。
+给客户用时可把 `SHOW_SERVER_TAB` 改 `false`，隐藏「全部会话」。
+
+## 改版 / 更新
+
+1. 改本仓库 `index.html`，commit + push 到 main → Pages 自动重建（约 1 分钟）。
+2. 改 Worker：改 `worker.js` 后用 Cloudflare API 重传（PUT /accounts/.../workers/scripts/xlzs-proxy，
+   文件 part 的 Content-Type 必须是 `application/javascript+module`）。
+3. 本地联调：`python dev_server.py`（同源反代 http://127.0.0.1:8787），`node test_e2e.mjs`（线上 E2E）。
+
+## 实测
+
+- 手机视口 390×844 + 微信 UA：加载 1.1s → 点示例问题 → 流式逐段出现（4.7s 起 text 增长）→ 46s 完成 → 自动贴底（scroll gap 0）。
+- CORS 白名单：allowed origin 200，其他 origin 403；OPTIONS 预检 204。
+- 附件中文名、设置改「推理强度=高」服务端回读一致。
+- 测试产生的会话已全部清理（列表回到 247 条）。
