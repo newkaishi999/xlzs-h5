@@ -298,8 +298,9 @@ function toast(msg){
 }
 
 /* ---------- local storage ---------- */
-function getSaved(){ try { return JSON.parse(localStorage.getItem(LS_KEY)||'[]'); } catch(e){ return []; } }
-function setSaved(a){ try { localStorage.setItem(LS_KEY, JSON.stringify(a.slice(0,60))); } catch(e){} }
+let memSaved = [];
+function getSaved(){ try { return JSON.parse(localStorage.getItem(LS_KEY)||'[]'); } catch(e){ return memSaved; } }
+function setSaved(a){ memSaved = a.slice(0,60); try { localStorage.setItem(LS_KEY, JSON.stringify(memSaved)); } catch(e){} }
 function rememberSession(id, title){
   const a = getSaved();
   const i = a.findIndex(x=>x.id===id);
